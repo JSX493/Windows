@@ -1,0 +1,78 @@
+# autoinstall-ubuntu-minimal.yaml
+# Exemplo de configuração de autoinstall para Ubuntu Server/Minimal com XFCE e VirtualBox
+# Use em uma ISO Ubuntu com suporte a autoinstall (Jammy/Bookworm/Truly Minimal quando disponível).
+
+autoinstall:
+  version: 1
+  identity:
+    hostname: custom-windows-vbox
+    password: "$6$rounds=4096$example$exampleexampleexampleexampleexampleexampleexampleexampleexample"
+    username: usuario
+  locale: pt_BR.UTF-8
+  keyboard:
+    layout: br
+    variant: abnt2
+  network:
+    version: 2
+    ethernets:
+      ens3:
+        dhcp4: true
+  storage:
+    layout:
+      name: auto
+  packages:
+    - sudo
+    - curl
+    - wget
+    - ca-certificates
+    - gnupg
+    - software-properties-common
+    - xfce4
+    - xfce4-goodies
+    - lightdm
+    - lightdm-gtk-greeter
+    - thunar
+    - thunar-archive-plugin
+    - thunar-volman
+    - xfce4-terminal
+    - xfce4-power-manager
+    - plank
+    - flatpak
+    - gnome-software
+    - gnome-software-plugin-flatpak
+    - nala
+    - virtualbox-guest-utils
+    - virtualbox-guest-x11
+    - virtualbox-guest-dkms
+    - papirus-icon-theme
+    - breeze-gtk
+    - breeze-icon-theme
+    - arc-theme
+  late-commands:
+    - curtin in-target --target=/target wget -q -O /tmp/google-chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+    - curtin in-target --target=/target dpkg -i /tmp/google-chrome.deb || curtin in-target --target=/target apt-get -f install -y
+    - curtin in-target --target=/target rm -f /tmp/google-chrome.deb
+    - curtin in-target --target=/target flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+    - curtin in-target --target=/target bash -lc 'cat >/target/etc/profile.d/package-manager.sh <<"EOF"
+alias apt=\'nala\'
+alias apt-get=\'nala\'
+alias winget=\'flatpak\'
+EOF'
+    - curtin in-target --target=/target chmod +x /target/etc/profile.d/package-manager.sh
+    - curtin in-target --target=/target mkdir -p /target/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml
+    - curtin in-target --target=/target bash -lc 'cat >/target/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml <<"EOF"
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xsettings" version="1.0">
+  <property name="Net/ThemeName" type="string" value="BreezeDark"/>
+  <property name="Net/IconThemeName" type="string" value="Papirus-Dark"/>
+</channel>
+EOF'
+    - curtin in-target --target=/target update-alternatives --set x-www-browser /usr/bin/google-chrome-stable || true
+    - curtin in-target --target=/target update-alternatives --set gnome-www-browser /usr/bin/google-chrome-stable || true
+  grub:
+    preserve_devices: false
+  power_state:
+    mode: reboot
+    message: "Instalação concluída"
+    timeout: 10
+    condition: true
